@@ -1,3 +1,4 @@
+
 package com.zynox.launcher;
 
 import android.app.Activity;
@@ -10,7 +11,6 @@ import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.animation.ObjectAnimator;
 import android.animation.AnimatorSet;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -18,274 +18,340 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
-    private LinearLayout root;
-    private TextView logo;
-    private Button playButton;
-    private AnimatorSet pulseAnimator;
-
-    private int purple = Color.rgb(155, 95, 255);
+    private int purple = Color.rgb(170, 105, 255);
     private int white = Color.WHITE;
-    private int muted = Color.rgb(175, 175, 195);
+    private int muted = Color.rgb(180, 175, 205);
+
+    private TextView logo;
+    private TextView playButton;
+    private AnimatorSet pulseAnimator;
+    private boolean activityDestroyed = false;
+
+    private int dp(float value) {
+        return (int) (value * getResources()
+                .getDisplayMetrics().density + 0.5f);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(Color.rgb(12, 10, 25));
-        getWindow().setNavigationBarColor(Color.rgb(12, 10, 25));
-
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(22, 30, 22, 30);
-
-        GradientDrawable background = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{
-                        Color.rgb(10, 8, 25),
-                        Color.rgb(35, 15, 65),
-                        Color.rgb(12, 10, 30)
-                }
-        );
-        root.setBackground(background);
+        getWindow().setStatusBarColor(Color.rgb(10, 7, 23));
+        getWindow().setNavigationBarColor(Color.rgb(10, 7, 23));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setBackground(makeGradient(
+                Color.rgb(9, 6, 23),
+                Color.rgb(40, 15, 75),
+                Color.rgb(12, 9, 30)
+        ));
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(24), dp(20), dp(24));
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+
         scroll.addView(root);
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView top = text(
+                "THE NEXT GENERATION LAUNCHER",
+                11, purple, true
+        );
+        top.setLetterSpacing(0.15f);
+        root.addView(top);
 
-        TextView topLabel = makeText(
+        logo = text("ZYNOX", 48, white, true);
+        logo.setTypeface(Typeface.create(
+                "sans-serif-black", Typeface.BOLD
+        ));
+        logo.setPadding(0, dp(22), 0, 0);
+        root.addView(logo);
+
+        TextView subtitle = text(
                 "MINECRAFT JAVA EDITION",
-                12, muted, true
+                13, purple, true
         );
-        topLabel.setLetterSpacing(0.18f);
-        content.addView(topLabel);
+        subtitle.setLetterSpacing(0.16f);
+        subtitle.setPadding(0, 0, 0, dp(22));
+        root.addView(subtitle);
 
-        logo = makeText("ZYNOX", 42, purple, true);
-        logo.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
-        logo.setPadding(0, 18, 0, 0);
-        content.addView(logo);
-
-        TextView subtitle = makeText("LAUNCHER", 17, white, true);
-        subtitle.setLetterSpacing(0.35f);
-        content.addView(subtitle);
-
-        TextView description = makeText(
-                "Your world. Your adventure.",
-                14, muted, false
+        TextView banner = text(
+                "ENTER A WORLD WITHOUT LIMITS",
+                16, white, true
         );
-        description.setPadding(0, 12, 0, 25);
-        content.addView(description);
+        banner.setPadding(
+                dp(12), dp(42), dp(12), dp(42)
+        );
+        banner.setBackground(makeCard(
+                Color.argb(125, 75, 35, 125),
+                24,
+                Color.argb(180, 160, 95, 255)
+        ));
+        addMargin(root, banner, 0, 8, 0, 18);
 
-        LinearLayout playerCard = createCard();
-        TextView playerTitle = makeText("PLAYER PROFILE", 12, purple, true);
-        TextView playerName = makeText("Guest Player", 21, white, true);
-        TextView playerInfo = makeText(
-                "Offline profile • Not connected",
+        LinearLayout profile = card();
+        profile.addView(text(
+                "PLAYER PROFILE", 11, purple, true
+        ));
+        profile.addView(text(
+                "Guest Player", 21, white, true
+        ));
+        profile.addView(text(
+                "Offline profile  •  Not connected",
                 12, muted, false
-        );
+        ));
+        root.addView(profile);
 
-        playerCard.addView(playerTitle);
-        playerCard.addView(playerName);
-        playerCard.addView(playerInfo);
-        content.addView(playerCard);
-
-        LinearLayout versionCard = createCard();
-        TextView versionTitle = makeText("GAME VERSION", 12, purple, true);
-        TextView versionName = makeText("Minecraft 1.12.2", 18, white, true);
-        TextView versionInfo = makeText(
-                "Version selection coming soon",
+        LinearLayout version = card();
+        version.addView(text(
+                "SELECTED VERSION", 11, purple, true
+        ));
+        version.addView(text(
+                "Minecraft 1.12.2", 20, white, true
+        ));
+        version.addView(text(
+                "Version manager coming soon",
                 12, muted, false
-        );
+        ));
+        addMargin(root, version, 0, 10, 0, 0);
 
-        versionCard.addView(versionTitle);
-        versionCard.addView(versionName);
-        versionCard.addView(versionInfo);
-        content.addView(versionCard);
-
-        playButton = new Button(this);
-        playButton.setText("▶   PLAY");
-        playButton.setTextColor(white);
-        playButton.setTextSize(19);
+        playButton = text("▶     PLAY", 21, white, true);
         playButton.setTypeface(null, Typeface.BOLD);
-        playButton.setAllCaps(false);
-
-        GradientDrawable playBackground = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{
-                        Color.rgb(110, 55, 220),
-                        Color.rgb(175, 85, 255)
-                }
+        playButton.setPadding(
+                dp(10), dp(19), dp(10), dp(19)
         );
-        playBackground.setCornerRadius(28);
-        playButton.setBackground(playBackground);
-
-        LinearLayout.LayoutParams playParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        65
-                );
-        playParams.setMargins(0, 22, 0, 22);
-        content.addView(playButton, playParams);
+        playButton.setBackground(makeCard(
+                Color.rgb(135, 65, 235),
+                24,
+                Color.rgb(205, 155, 255)
+        ));
 
         playButton.setOnClickListener(v -> {
+            tap(v);
             Toast.makeText(
                     this,
-                    "Minecraft setup is not connected yet.",
+                    "Minecraft setup is coming soon!",
                     Toast.LENGTH_LONG
             ).show();
-            tapAnimation(v);
         });
 
-        TextView toolsTitle = makeText("QUICK ACCESS", 13, muted, true);
-        toolsTitle.setGravity(Gravity.START);
-        toolsTitle.setPadding(3, 8, 0, 12);
-        content.addView(toolsTitle);
+        addMargin(root, playButton, 0, 24, 0, 22);
+
+        TextView quick = text(
+                "QUICK ACCESS", 13, muted, true
+        );
+        quick.setGravity(Gravity.START);
+        root.addView(quick);
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-
-        row1.addView(shortcut("DOWNLOAD", "Get game files"));
-        row1.addView(shortcut("SETTINGS", "Launcher options"));
-        content.addView(row1);
+        row1.addView(tile("DOWNLOAD", "Game files"));
+        row1.addView(tile("SETTINGS", "Preferences"));
+        addMargin(root, row1, 0, 12, 0, 0);
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
+        row2.addView(tile("ACCOUNTS", "Profiles"));
+        row2.addView(tile("ABOUT", "Zynox info"));
+        addMargin(root, row2, 0, 10, 0, 0);
 
-        row2.addView(shortcut("ACCOUNTS", "Player profiles"));
-        row2.addView(shortcut("ABOUT", "About Zynox"));
-        content.addView(row2);
-
-        TextView footer = makeText(
-                "ZYNOX LAUNCHER  •  VERSION 1.0",
+        TextView footer = text(
+                "ZYNOX LAUNCHER  •  VERSION 2.0",
                 10, muted, false
         );
-        footer.setPadding(0, 25, 0, 8);
-        content.addView(footer);
+        footer.setPadding(0, dp(26), 0, dp(10));
+        root.addView(footer);
 
-        root.addView(content);
         setContentView(scroll);
 
-        startEntranceAnimations();
-        startPlayPulse();
+        entrance();
+        pulse();
     }
 
-    private TextView makeText(
+    private TextView text(
             String value, float size, int color, boolean bold
     ) {
-        TextView text = new TextView(this);
-        text.setText(value);
-        text.setTextSize(size);
-        text.setTextColor(color);
-        text.setGravity(Gravity.CENTER);
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
 
         if (bold) {
-            text.setTypeface(null, Typeface.BOLD);
+            t.setTypeface(null, Typeface.BOLD);
         }
 
-        return text;
+        return t;
     }
 
-    private LinearLayout createCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(18, 16, 18, 16);
+    private GradientDrawable makeGradient(
+            int a, int b, int c
+    ) {
+        return new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{a, b, c}
+        );
+    }
 
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(Color.argb(90, 75, 55, 115));
-        shape.setCornerRadius(22);
-        shape.setStroke(1, Color.argb(110, 155, 95, 255));
-        card.setBackground(shape);
+    private GradientDrawable makeCard(
+            int color, int radius, int stroke
+    ) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        d.setStroke(dp(1), stroke);
+        return d;
+    }
 
-        LinearLayout.LayoutParams params =
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(
+                dp(18), dp(16), dp(18), dp(16)
+        );
+        c.setBackground(makeCard(
+                Color.argb(105, 75, 55, 115),
+                20,
+                Color.argb(150, 155, 95, 255)
+        ));
+
+        LinearLayout.LayoutParams p =
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                 );
-        params.setMargins(0, 9, 0, 9);
-        card.setLayoutParams(params);
 
-        return card;
+        p.setMargins(0, dp(8), 0, dp(8));
+        c.setLayoutParams(p);
+
+        return c;
     }
 
-    private TextView shortcut(String title, String subtitle) {
-        TextView tile = makeText(
-                title + "\n" + subtitle,
-                13, white, true
+    private TextView tile(String title, String sub) {
+        TextView t = text(
+                title + "\n" + sub, 13, white, true
         );
-        tile.setPadding(5, 20, 5, 20);
 
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(Color.argb(95, 65, 45, 105));
-        shape.setCornerRadius(18);
-        shape.setStroke(1, Color.argb(90, 155, 95, 255));
-        tile.setBackground(shape);
+        t.setPadding(
+                dp(4), dp(22), dp(4), dp(22)
+        );
 
-        LinearLayout.LayoutParams params =
+        t.setBackground(makeCard(
+                Color.argb(105, 75, 45, 115),
+                18,
+                Color.argb(130, 155, 95, 255)
+        ));
+
+        LinearLayout.LayoutParams p =
                 new LinearLayout.LayoutParams(
                         0,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         1
                 );
-        params.setMargins(5, 5, 5, 5);
-        tile.setLayoutParams(params);
 
-        tile.setOnClickListener(v -> {
-            tapAnimation(v);
+        p.setMargins(dp(5), 0, dp(5), 0);
+        t.setLayoutParams(p);
+
+        t.setOnClickListener(v -> {
+            tap(v);
             Toast.makeText(
                     this,
-                    title + " section is coming soon.",
+                    title + " is coming soon.",
                     Toast.LENGTH_SHORT
             ).show();
         });
 
-        return tile;
+        return t;
     }
 
-    private void startEntranceAnimations() {
+    private void addMargin(
+            LinearLayout parent,
+            View child,
+            int left, int top, int right, int bottom
+    ) {
+        LinearLayout.LayoutParams p =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        p.setMargins(
+                dp(left), dp(top), dp(right), dp(bottom)
+        );
+
+        parent.addView(child, p);
+    }
+
+    private void entrance() {
         logo.setAlpha(0f);
-        logo.setScaleX(0.7f);
-        logo.setScaleY(0.7f);
+        logo.setScaleX(0.75f);
+        logo.setScaleY(0.75f);
 
         logo.animate()
                 .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(900)
-                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .setDuration(850)
+                .setInterpolator(
+                        new AccelerateDecelerateInterpolator()
+                )
                 .start();
     }
 
-    private void startPlayPulse() {
-        ObjectAnimator scaleX =
-                ObjectAnimator.ofFloat(playButton, "scaleX", 1f, 1.025f, 1f);
-        ObjectAnimator scaleY =
-                ObjectAnimator.ofFloat(playButton, "scaleY", 1f, 1.025f, 1f);
+    private void pulse() {
+        if (activityDestroyed || playButton == null) {
+            return;
+        }
+
+        ObjectAnimator x = ObjectAnimator.ofFloat(
+                playButton, "scaleX", 1f, 1.02f, 1f
+        );
+
+        ObjectAnimator y = ObjectAnimator.ofFloat(
+                playButton, "scaleY", 1f, 1.02f, 1f
+        );
 
         pulseAnimator = new AnimatorSet();
-        pulseAnimator.playTogether(scaleX, scaleY);
+        pulseAnimator.playTogether(x, y);
         pulseAnimator.setDuration(1400);
-        pulseAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
-        pulseAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                if (!isFinishing() && playButton != null) {
-                    startPlayPulse();
+        pulseAnimator.setInterpolator(
+                new AccelerateDecelerateInterpolator()
+        );
+
+        pulseAnimator.addListener(
+                new android.animation.AnimatorListenerAdapter() {
+
+                    private boolean cancelled = false;
+
+                    @Override
+                    public void onAnimationCancel(
+                            android.animation.Animator animation
+                    ) {
+                        cancelled = true;
+                    }
+
+                    @Override
+                    public void onAnimationEnd(
+                            android.animation.Animator animation
+                    ) {
+                        if (!cancelled && !activityDestroyed) {
+                            pulse();
+                        }
+                    }
                 }
-            }
-        });
+        );
+
         pulseAnimator.start();
     }
 
-    private void tapAnimation(View view) {
-        view.animate()
+    private void tap(View v) {
+        v.animate()
                 .scaleX(0.96f)
                 .scaleY(0.96f)
                 .setDuration(90)
                 .withEndAction(() ->
-                        view.animate()
+                        v.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
                                 .setDuration(100)
@@ -296,9 +362,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        activityDestroyed = true;
+
         if (pulseAnimator != null) {
             pulseAnimator.cancel();
+            pulseAnimator = null;
         }
+
         super.onDestroy();
     }
 }
