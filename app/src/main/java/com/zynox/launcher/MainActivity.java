@@ -2,6 +2,12 @@
 package com.zynox.launcher;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
+import com.zynox.launcher.version.VersionInfo;
+import com.zynox.launcher.version.VersionManager;
+import java.util.List;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -20,6 +26,11 @@ public class MainActivity extends Activity {
     private int purple = Color.rgb(155, 95, 255);
     private int white = Color.WHITE;
     private int muted = Color.rgb(205, 195, 225);
+
+    private VersionManager versionManager = new VersionManager();
+    private String selectedVersion = "1.12.2";
+    private TextView selectedVersionText;
+
 
     private int dp(float value) {
         return (int) (value * getResources()
@@ -147,9 +158,10 @@ public class MainActivity extends Activity {
                 "SELECTED VERSION", 11, purple, true
         ));
 
-        version.addView(text(
-                "Minecraft 1.12.2", 22, white, true
-        ));
+        selectedVersionText = text(
+                "Minecraft " + selectedVersion, 22, white, true
+        );
+        version.addView(selectedVersionText);
 
         version.addView(text(
                 "Java Edition  •  Version manager coming soon",
@@ -237,6 +249,64 @@ public class MainActivity extends Activity {
         setContentView(screen);
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        versionManager.close();
+    }
+
+    private void loadVersions() {
+        Toast.makeText(this, "Loading Minecraft versions...", Toast.LENGTH_SHORT).show();
+
+        versionManager.fetchVersions(new VersionManager.VersionCallback() {
+            @Override
+            public void onSuccess(List<VersionInfo> versions) {
+                if (!isFinishing() && !isDestroyed()) { showVersionDialog(versions); }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isFinishing() && !isDestroyed()) { Toast.makeText(MainActivity.this, "Version loading failed: " + message, Toast.LENGTH_LONG).show(); }
+            }
+        });
+    }
+
+    private void showVersionDialog(List<VersionInfo> versions) {
+        if (versions == null || versions.isEmpty()) {
+            Toast.makeText(this, "No Minecraft versions found.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        ArrayAdapter<VersionInfo> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, versions
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+
+        Spinner spinner = new Spinner(this);
+        spinner.setAdapter(adapter);
+
+        for (int i = 0; i < versions.size(); i++) {
+            if (versions.get(i).getId().equals(selectedVersion)) {
+                spinner.setSelection(i);
+                break;
+            }
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Select Minecraft Version")
+                .setView(spinner)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Select", (dialog, which) -> {
+                    VersionInfo selected = (VersionInfo) spinner.getSelectedItem();
+                    if (selected != null) {
+                        selectedVersion = selected.getId();
+                        selectedVersionText.setText("Minecraft " + selectedVersion);
+                        Toast.makeText(this, "Selected " + selectedVersion, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+    }
+
     private TextView text(
             String value,
             float size,
@@ -311,11 +381,15 @@ public class MainActivity extends Activity {
         ));
 
         t.setOnClickListener(v -> {
-            Toast.makeText(
-                    this,
-                    title + " feature coming soon.",
-                    Toast.LENGTH_SHORT
-            ).show();
+            if (title.equals("VERSIONS")) {
+                loadVersions();
+            } else {
+                Toast.makeText(
+                        this,
+                        title + " feature coming soon.",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
         });
 
         t.setLayoutParams(p);
