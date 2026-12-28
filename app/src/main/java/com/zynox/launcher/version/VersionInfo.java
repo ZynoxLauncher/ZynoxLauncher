@@ -6,17 +6,20 @@ public class VersionInfo {
     private final String type;
     private final String releaseTime;
     private final String url;
+    private final int javaMajorVersion;
 
     public VersionInfo(
             String id,
             String type,
             String releaseTime,
-            String url
+            String url,
+            int javaMajorVersion
     ) {
         this.id = id;
         this.type = type;
         this.releaseTime = releaseTime;
         this.url = url;
+        this.javaMajorVersion = javaMajorVersion;
     }
 
     public String getId() {
@@ -33,6 +36,10 @@ public class VersionInfo {
 
     public String getUrl() {
         return url;
+    }
+
+    public int getJavaMajorVersion() {
+        return javaMajorVersion;
     }
 
     @Override

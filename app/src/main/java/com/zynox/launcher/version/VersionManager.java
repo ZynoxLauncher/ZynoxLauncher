@@ -99,11 +99,18 @@ public class VersionManager {
                     JSONObject item =
                             list.getJSONObject(i);
 
+                    String versionId =
+                            item.getString("id");
+
+                    int javaVersion =
+                            getJavaVersionFallback(versionId);
+
                     result.add(new VersionInfo(
-                            item.getString("id"),
+                            versionId,
                             item.getString("type"),
                             item.optString("releaseTime", ""),
-                            item.getString("url")
+                            item.getString("url"),
+                            javaVersion
                     ));
                 }
 
@@ -137,6 +144,47 @@ public class VersionManager {
                 }
             }
         });
+    }
+
+    private int getJavaVersionFallback(String versionId) {
+
+        if (versionId == null || !versionId.startsWith("1.")) {
+            return 0;
+        }
+
+        try {
+            String[] parts = versionId.split("\\.");
+
+            int minor = Integer.parseInt(parts[1]);
+            int patch = 0;
+
+            if (parts.length > 2) {
+                patch = Integer.parseInt(
+                        parts[2].replaceAll("[^0-9].*", "")
+                );
+            }
+
+            if (minor >= 21) {
+                return 21;
+            }
+
+            if (minor == 20 && patch >= 5) {
+                return 21;
+            }
+
+            if (minor == 17) {
+                return 16;
+            }
+
+            if (minor >= 18) {
+                return 17;
+            }
+
+            return 8;
+
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     public List<VersionInfo> getVersions() {
