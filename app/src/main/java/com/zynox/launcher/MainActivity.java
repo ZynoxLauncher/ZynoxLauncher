@@ -2,6 +2,8 @@
 package com.zynox.launcher;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.widget.EditText;
 import android.app.AlertDialog;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
@@ -30,6 +32,10 @@ public class MainActivity extends Activity {
     private VersionManager versionManager = new VersionManager();
     private String selectedVersion = "1.12.2";
     private TextView selectedVersionText;
+    private SharedPreferences preferences;
+    private String guestName = "Guest Player";
+    private TextView guestNameText;
+    private TextView profileNameText;
 
 
     private int dp(float value) {
@@ -40,6 +46,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        preferences = getSharedPreferences("ZynoxGuest", MODE_PRIVATE);
+        guestName = preferences.getString("guest_name", "Guest Player");
 
         getWindow().setStatusBarColor(Color.rgb(12, 8, 27));
         getWindow().setNavigationBarColor(Color.rgb(12, 8, 27));
@@ -88,13 +96,14 @@ public class MainActivity extends Activity {
                 0, dp(55), 1
         ));
 
-        TextView profile = text("◉  GUEST", 13, white, true);
-        profile.setPadding(dp(12), dp(10), dp(12), dp(10));
-        profile.setBackground(panel(
+        profileNameText = text("◉  " + guestName.toUpperCase(), 13, white, true);
+        profileNameText.setPadding(dp(12), dp(10), dp(12), dp(10));
+        profileNameText.setBackground(panel(
                 Color.rgb(48, 30, 78), 14
         ));
 
-        header.addView(profile);
+        header.addView(profileNameText);
+        profileNameText.setOnClickListener(v -> showGuestNameDialog());
 
         root.addView(header);
 
@@ -139,9 +148,10 @@ public class MainActivity extends Activity {
                 "PLAYER PROFILE", 11, purple, true
         ));
 
-        player.addView(text(
-                "Guest Player", 21, white, true
-        ));
+        guestNameText = text(
+                guestName, 21, white, true
+        );
+        player.addView(guestNameText);
 
         player.addView(text(
                 "Offline profile  •  Not connected",
@@ -164,7 +174,7 @@ public class MainActivity extends Activity {
         version.addView(selectedVersionText);
 
         version.addView(text(
-                "Java Edition  •  Version manager coming soon",
+                "Java Edition  •  Version manager ready",
                 11, muted, false
         ));
 
@@ -253,6 +263,36 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         versionManager.close();
+    }
+
+    private void showGuestNameDialog() {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(guestName);
+        input.setSelection(input.length());
+        input.setHint("Enter guest name");
+
+        new AlertDialog.Builder(this)
+                .setTitle("Guest Profile")
+                .setMessage("Choose your offline player name.")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String newName = input.getText().toString().trim();
+
+                    if (!newName.matches("[A-Za-z0-9_]{1,16}")) {
+                        Toast.makeText(this, "Use 1-16 letters, numbers or underscore.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
+                    guestName = newName;
+                    preferences.edit().putString("guest_name", guestName).apply();
+                    profileNameText.setText("◉  " + guestName.toUpperCase());
+                    guestNameText.setText(guestName);
+
+                    Toast.makeText(this, "Guest name saved!", Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     private void loadVersions() {
