@@ -2,6 +2,7 @@
 package com.zynox.launcher;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.SharedPreferences;
 import android.widget.EditText;
 import android.app.AlertDialog;
@@ -33,10 +34,26 @@ public class MainActivity extends Activity {
     private String selectedVersion = "1.12.2";
     private TextView selectedVersionText;
     private SharedPreferences preferences;
+    private SharedPreferences settingsPreferences;
     private String guestName = "Guest Player";
     private TextView guestNameText;
     private TextView profileNameText;
 
+
+    private String detectAutoProfile() {
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(memoryInfo);
+        double totalRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0);
+
+        if (totalRamGb <= 3) {
+            return "Low";
+        } else if (totalRamGb <= 6) {
+            return "Balanced";
+        } else {
+            return "High";
+        }
+    }
 
     private int dp(float value) {
         return (int) (value * getResources()
@@ -47,6 +64,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         preferences = getSharedPreferences("ZynoxGuest", MODE_PRIVATE);
+        settingsPreferences = getSharedPreferences("ZynoxSettings", MODE_PRIVATE);
         guestName = preferences.getString("guest_name", "Guest Player");
 
         getWindow().setStatusBarColor(Color.rgb(12, 8, 27));
@@ -265,6 +283,33 @@ public class MainActivity extends Activity {
         versionManager.close();
     }
 
+    private void showSettings() {
+        String[] profiles = {"Auto", "Low", "Balanced", "High"};
+        String current = settingsPreferences.getString("performance_profile", "Auto");
+        int selected = 0;
+        for (int i = 0; i < profiles.length; i++) {
+            if (profiles[i].equals(current)) selected = i;
+        }
+
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        double totalRam = info.totalMem / (1024.0 * 1024.0 * 1024.0);
+        String suggested = detectAutoProfile();
+
+        new AlertDialog.Builder(this)
+                .setTitle("ZYNOX SETTINGS")
+                .setMessage("PERFORMANCE PROFILE\nDevice RAM: " + String.format(java.util.Locale.US, "%.1f", totalRam) + " GB\nAuto recommendation: " + suggested + "\n\nSelect a profile:")
+                .setSingleChoiceItems(profiles, selected, (dialog, which) -> {
+                    String profile = profiles[which];
+                    settingsPreferences.edit().putString("performance_profile", profile).apply();
+                    Toast.makeText(this, "Performance profile saved: " + profile, Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
     private void showGuestNameDialog() {
         EditText input = new EditText(this);
         input.setSingleLine(true);
@@ -423,12 +468,10 @@ public class MainActivity extends Activity {
         t.setOnClickListener(v -> {
             if (title.equals("VERSIONS")) {
                 loadVersions();
+            } else if (title.equals("SETTINGS")) {
+                showSettings();
             } else {
-                Toast.makeText(
-                        this,
-                        title + " feature coming soon.",
-                        Toast.LENGTH_SHORT
-                ).show();
+                Toast.makeText(this, title + " feature coming soon.", Toast.LENGTH_SHORT).show();
             }
         });
 
