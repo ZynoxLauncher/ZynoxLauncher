@@ -284,32 +284,161 @@ public class MainActivity extends Activity {
     }
 
     private void showSettings() {
-        String[] profiles = {"Auto", "Low", "Balanced", "High"};
-        String current = settingsPreferences.getString("performance_profile", "Auto");
-        int selected = 0;
-        for (int i = 0; i < profiles.length; i++) {
-            if (profiles[i].equals(current)) selected = i;
-        }
-
-        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager manager =
+                (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
         manager.getMemoryInfo(info);
-        double totalRam = info.totalMem / (1024.0 * 1024.0 * 1024.0);
+
+        double totalRam = info.totalMem /
+                (1024.0 * 1024.0 * 1024.0);
         String suggested = detectAutoProfile();
+        String current = settingsPreferences.getString(
+                "performance_profile", "Auto"
+        );
 
-        new AlertDialog.Builder(this)
-                .setTitle("ZYNOX SETTINGS")
-                .setMessage("PERFORMANCE PROFILE\nDevice RAM: " + String.format(java.util.Locale.US, "%.1f", totalRam) + " GB\nAuto recommendation: " + suggested + "\n\nSelect a profile:")
-                .setSingleChoiceItems(profiles, selected, (dialog, which) -> {
-                    String profile = profiles[which];
-                    settingsPreferences.edit().putString("performance_profile", profile).apply();
-                    Toast.makeText(this, "Performance profile saved: " + profile, Toast.LENGTH_SHORT).show();
-                    dialog.dismiss();
-                })
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(18), dp(18), dp(24));
+        content.setBackgroundColor(Color.rgb(16, 10, 30));
+
+        TextView heading = text("ZYNOX SETTINGS", 23, white, true);
+        heading.setGravity(Gravity.START);
+        content.addView(heading);
+
+        TextView subtitle = text(
+                "Configure your launcher", 13, muted, false
+        );
+        subtitle.setGravity(Gravity.START);
+        content.addView(subtitle);
+
+        LinearLayout performance = card();
+        performance.addView(text(
+                "PERFORMANCE PROFILE", 16, purple, true
+        ));
+        performance.addView(text(
+                "Device RAM: " +
+                String.format(java.util.Locale.US, "%.1f", totalRam) +
+                " GB\nAuto recommendation: " + suggested,
+                13, muted, false
+        ));
+
+        TextView status = text(
+                "Current profile: " + current, 14, white, true
+        );
+        status.setPadding(0, dp(12), 0, dp(10));
+        performance.addView(status);
+
+        String[] profiles = {"Auto", "Low", "Balanced", "High"};
+
+        for (String profile : profiles) {
+            TextView option = text(profile, 14, white, true);
+            option.setPadding(dp(12), dp(13), dp(12), dp(13));
+            option.setBackground(panel(
+                    profile.equals(current)
+                            ? Color.rgb(92, 53, 150)
+                            : Color.rgb(43, 31, 63),
+                    12
+            ));
+
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                    );
+            params.setMargins(0, dp(4), 0, dp(4));
+            performance.addView(option, params);
+
+            option.setOnClickListener(v -> {
+                settingsPreferences.edit()
+                        .putString("performance_profile", profile)
+                        .apply();
+                status.setText("Current profile: " + profile);
+                Toast.makeText(
+                        this, "Profile saved: " + profile,
+                        Toast.LENGTH_SHORT
+                ).show();
+            });
+        }
+        content.addView(performance);
+
+        LinearLayout javaCard = card();
+        javaCard.addView(text(
+                "JAVA COMPATIBILITY", 16, purple, true
+        ));
+        javaCard.addView(text(
+                "Selected version: Minecraft " + selectedVersion +
+                "\nRuntime installation and compatibility checks " +
+                "are not connected yet.",
+                13, muted, false
+        ));
+        content.addView(javaCard);
+
+        LinearLayout graphics = card();
+        graphics.addView(text("GRAPHICS", 16, purple, true));
+        graphics.addView(text(
+                "Graphics settings are not connected to the game engine yet.",
+                13, muted, false
+        ));
+        content.addView(graphics);
+
+        LinearLayout controls = card();
+        controls.addView(text("CONTROLS", 16, purple, true));
+        controls.addView(text(
+                "Touch-control settings are not connected yet.",
+                13, muted, false
+        ));
+        content.addView(controls);
+
+        LinearLayout advanced = card();
+        advanced.addView(text("ADVANCED", 16, purple, true));
+
+        TextView reset = text(
+                "RESET PERFORMANCE PROFILE", 13, white, true
+        );
+        reset.setPadding(dp(10), dp(14), dp(10), dp(14));
+        reset.setBackground(panel(Color.rgb(65, 38, 75), 12));
+        advanced.addView(reset);
+        content.addView(advanced);
+
+        reset.setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                        .setTitle("Reset profile?")
+                        .setMessage("Performance profile will return to Auto.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Reset", (d, which) -> {
+                            settingsPreferences.edit()
+                                    .remove("performance_profile")
+                                    .apply();
+                            status.setText("Current profile: Auto");
+                            Toast.makeText(
+                                    this, "Profile reset.",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        })
+                        .show()
+        );
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(content);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(scroll)
                 .setNegativeButton("Close", null)
-                .show();
-    }
+                .create();
 
+        dialog.show();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT
+            );
+            dialog.getWindow().setBackgroundDrawable(
+                    panel(Color.rgb(16, 10, 30), 0)
+            );
+        }
+    }
     private void showGuestNameDialog() {
         EditText input = new EditText(this);
         input.setSingleLine(true);
